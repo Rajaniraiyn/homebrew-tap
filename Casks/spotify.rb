@@ -2,7 +2,7 @@
 cask "spotify" do
   arch arm: "ARM64"
 
-  version "1.3.10.2586,6416a8b7d8b7601933836c59360a2a5e1e1db12c,1.3.10.2586.g81a118a22460"
+  version "1.3.11.2657,13f386d0833ff5ec236dc81761c16ea8d4796568,1.3.11.2657.gab535a3f4acc"
   sha256 :no_check
 
   url "https://download.scdn.co/Spotify#{arch}.dmg"
@@ -38,7 +38,7 @@ cask "spotify" do
       trap 'rm -f "$script" "${log:-}"' EXIT
       log=$(/usr/bin/mktemp "${TMPDIR:-/tmp}/spotx-log.XXXXXXXX")
       /usr/bin/curl -fsSL "https://raw.githubusercontent.com/SpotX-Official/SpotX-Bash/$commit/spotx.sh" -o "$script"
-      echo "1ba091fd88c829a56e5d213606ca9fa6effcbf2e50c2c4977b9a07bfc2b72185  $script" | /usr/bin/shasum -a 256 -c -
+      echo "d2d7f1b0212db61406e761da55859fb4eeb3e30e48937ad35a406ab0400a1f77  $script" | /usr/bin/shasum -a 256 -c -
       build=$(/usr/bin/awk -F '"' '/^buildVer="/ {print $2}' "$script")
       if [ "$build" != "$build_version" ]; then
         echo "SpotX build version does not match the cask; no patch was applied." >&2
