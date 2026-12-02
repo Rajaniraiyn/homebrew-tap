@@ -1,0 +1,18 @@
+name: Test strategy
+on:
+  push:
+    branches: [main]
+    paths: ["lib/**", "test/**", "Casks/**", ".github/workflows/test.yml"]
+  pull_request:
+    paths: ["lib/**", "test/**", "Casks/**", ".github/workflows/test.yml"]
+  schedule:
+    - cron: "43 7 * * 1"
+  workflow_dispatch:
+
+jobs:
+  sparkle:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: brew update
+      - run: brew ruby test/sparkle_download_strategy.rb

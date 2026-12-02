@@ -45,10 +45,26 @@ class SparkleDownloadStrategy < CurlDownloadStrategy
     Utils.safe_filename("#{name}-#{release_version}#{extension}")
   end
 
+  # Homebrew ships REXML in its optional "livecheck" gem group, which is absent until something installs it.
+  sig { void }
+  def load_rexml
+    require "rexml/document"
+  rescue LoadError
+    ohai "Installing Homebrew's livecheck gems (REXML) to read the Sparkle feed" unless quiet?
+    Utils::GemSetup.install_bundler_gems!(groups: ["livecheck"])
+    require "rexml/document"
+  end
+
   sig { returns(Homebrew::Livecheck::Strategy::Sparkle::Item) }
   def release
     return @release if @release
 
+    load_rexml
+    @release = T.let(select_release, T.nilable(Homebrew::Livecheck::Strategy::Sparkle::Item))
+  end
+
+  sig { returns(Homebrew::Livecheck::Strategy::Sparkle::Item) }
+  def select_release
     sparkle = Homebrew::Livecheck::Strategy::Sparkle
     items = sparkle.filter_items(sparkle.items_from_content(feed)).select do |item|
       allowed_channel = item.channel.blank? || self.class::CHANNELS.include?(item.channel)
@@ -61,7 +77,7 @@ class SparkleDownloadStrategy < CurlDownloadStrategy
     end
 
     validate_url(item.url.to_s)
-    @release = T.let(item, T.nilable(Homebrew::Livecheck::Strategy::Sparkle::Item))
+    item
   rescue REXML::ParseException, URI::InvalidURIError => e
     raise CurlDownloadStrategyError.new(url, "Invalid Sparkle feed: #{e.message}")
   end
@@ -87,15 +103,16 @@ class SparkleDownloadStrategy < CurlDownloadStrategy
     raise CurlDownloadStrategyError.new(url, "Invalid Sparkle feed signature: #{e.message}")
   end
 
-  sig { returns(REXML::Element) }
+  sig { returns(T.untyped) }
   def enclosure
     return @enclosure if @enclosure
 
+    load_rexml
     document = Homebrew::Livecheck::Strategy::Xml.parse_xml(feed)
     element = document.get_elements("rss/channel/item/enclosure").find { |node| node["url"] == release.url }
     raise CurlDownloadStrategyError.new(url, "Missing Sparkle archive enclosure.") unless element
 
-    @enclosure = T.let(element, T.nilable(REXML::Element))
+    @enclosure = element
   end
 
   sig { returns(String) }
